@@ -19,5 +19,4 @@ public class SurveySenderController {
         surveyService.sendSurveys(qty);
     }
 
-
 }

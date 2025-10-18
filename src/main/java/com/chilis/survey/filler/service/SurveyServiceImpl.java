@@ -14,6 +14,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashSet;
 import java.util.Locale;
@@ -57,7 +58,7 @@ public class SurveyServiceImpl implements SurveyService {
     }
 
     private Mono<FatigueResponse> createSurvey(String email) {
-        ZonedDateTime now = ZonedDateTime.now();
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of("America/Mexico_City"));
         ZonedDateTime datetime = now.minusDays(random.nextInt(1, 5))
                 .withHour(random.nextInt(8, 23)).withMinute(30).withSecond(0).withNano(0);
         return startFatigue().flatMap(fatigueResponse -> {
