@@ -1,5 +1,6 @@
 package com.chilis.survey.filler.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,11 +12,10 @@ import java.util.Set;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Snapshot {
     private Long snapshotId;
-    @Builder.Default
-    private Integer rating = 5;
-    @Builder.Default
-    private String comment = "";
+    private Integer rating;
+    private String comment;
     private Set<Reason> reasons;
 }

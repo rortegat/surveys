@@ -1,0 +1,238 @@
+{
+  "questionnaireId": 6877,
+  "answers": [
+    {
+      "questionId": 109642,
+      "answerId": 97733,
+      "weightless": 1,
+      "weight": 100,
+      "answerText": "5"
+    },
+    {
+      "questionId": 109628,
+      "answerId": 64895,
+      "weightless": 1,
+      "weight": 67,
+      "answerText": "Every 1-2 weeks or more"
+    },
+    {
+      "questionId": 109634,
+      "answerId": 33986,
+      "weightless": 1,
+      "weight": 100,
+      "answerText": "Yes"
+    },
+    {
+      "questionId": 109635,
+      "answerId": 67596,
+      "weightless": 1,
+      "weight": 100,
+      "answerText": "Yes"
+    },
+    {
+      "questionId": 109636,
+      "answerId": 56424,
+      "weightless": 1,
+      "weight": 0,
+      "answerText": "No"
+    },
+    {
+      "questionId": 109638,
+      "answerId": 33994,
+      "weightless": 1,
+      "weight": 60,
+      "answerText": "26-35"
+    },
+    {
+      "questionId": 109639,
+      "answerId": 67394,
+      "weightless": 1,
+      "weight": 0,
+      "answerText": "No"
+    },
+    {
+      "questionId": 109641,
+      "answerId": null,
+      "weightless": 1,
+      "weight": 0,
+      "answerText": "Todo perfecto"
+    }
+  ],
+  "subscribe": null,
+  "rating": 5,
+  "tattleLatitude": null,
+  "tattleLongitude": null,
+  "dateTimeExperiencedLocal": "2026-01-22T19:30:00.000-06:00",
+  "snapshots": [
+    {
+      "snapshotId": 1,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 6780,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6779,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6782,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6781,
+          "impact": 1,
+          "menuItems": null
+        }
+      ]
+    },
+    {
+      "snapshotId": 2,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 6773,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6774,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 8662,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6775,
+          "impact": 1,
+          "menuItems": null
+        }
+      ]
+    },
+    {
+      "snapshotId": 5,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 26,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6785,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6778,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 261,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 27,
+          "impact": 1,
+          "menuItems": null
+        }
+      ]
+    },
+    {
+      "snapshotId": 8,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 57,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 56,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 64,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6772,
+          "impact": 1,
+          "menuItems": null
+        }
+      ]
+    },
+    {
+      "snapshotId": 6,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 33,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 46,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 32,
+          "impact": 1,
+          "menuItems": null
+        }
+      ]
+    },
+    {
+      "snapshotId": 7,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 6784,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 40,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 55,
+          "impact": 1,
+          "menuItems": null
+        },
+        {
+          "reasonsId": 6783,
+          "impact": 1,
+          "menuItems": null
+        }
+      ]
+    }
+  ],
+  "checkNumber": null,
+  "email": "albeztts@gmail.com",
+  "sessionid": "6973f6f55549d53fd63d76d5",
+  "locationsId": 64222,
+  "originalLocationsId": null,
+  "surveyTimeInSeconds": 72454,
+  "viewportWidth": 1536,
+  "viewportHeight": 695
+}

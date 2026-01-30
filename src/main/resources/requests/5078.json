@@ -1,0 +1,202 @@
+{
+  "questionnaireId": 5078,
+  "answers": [
+    {
+      "questionId": 77813,
+      "answerId": 64895,
+      "weightless": 1,
+      "weight": 67,
+      "answerText": "Every 1-2 weeks or more"
+    },
+    {
+      "questionId": 77817,
+      "answerId": 33986,
+      "weightless": 1,
+      "weight": 100,
+      "answerText": "Yes"
+    },
+    {
+      "questionId": 86089,
+      "answerId": 67596,
+      "weightless": 1,
+      "weight": 100,
+      "answerText": "Yes"
+    },
+    {
+      "questionId": 77818,
+      "answerId": 56424,
+      "weightless": 1,
+      "weight": 0,
+      "answerText": "No"
+    },
+    {
+      "questionId": 77821,
+      "answerId": 33993,
+      "weightless": 1,
+      "weight": 80,
+      "answerText": "46-55"
+    },
+    {
+      "questionId": 85899,
+      "answerId": 67394,
+      "weightless": 1,
+      "weight": 0,
+      "answerText": "No"
+    },
+    {
+      "questionId": 77822,
+      "answerId": null,
+      "weightless": 1,
+      "weight": 0,
+      "answerText": ""
+    }
+  ],
+  "snapshots": [
+    {
+      "snapshotId": 6,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 46,
+          "impact": 1
+        },
+        {
+          "reasonsId": 33,
+          "impact": 1
+        },
+        {
+          "reasonsId": 32,
+          "impact": 1
+        }
+      ]
+    },
+    {
+      "snapshotId": 8,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 56,
+          "impact": 1
+        },
+        {
+          "reasonsId": 64,
+          "impact": 1
+        },
+        {
+          "reasonsId": 57,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6772,
+          "impact": 1
+        }
+      ]
+    },
+    {
+      "snapshotId": 5,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 6778,
+          "impact": 1
+        },
+        {
+          "reasonsId": 27,
+          "impact": 1
+        },
+        {
+          "reasonsId": 26,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6785,
+          "impact": 1
+        },
+        {
+          "reasonsId": 261,
+          "impact": 1
+        }
+      ]
+    },
+    {
+      "snapshotId": 2,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 6776,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6775,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6773,
+          "impact": 1
+        }
+      ]
+    },
+    {
+      "snapshotId": 1,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 6779,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6782,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6780,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6781,
+          "impact": 1
+        }
+      ]
+    },
+    {
+      "snapshotId": 7,
+      "rating": 5,
+      "comment": "",
+      "reasons": [
+        {
+          "reasonsId": 40,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6784,
+          "impact": 1
+        },
+        {
+          "reasonsId": 55,
+          "impact": 1
+        },
+        {
+          "reasonsId": 6783,
+          "impact": 1
+        }
+      ]
+    }
+  ],
+  "rating": 5,
+  "dateTimeExperiencedLocal": "2025-05-17T18:30:00.000-06:00",
+  "email": "ale457px@gmail.com",
+  "sessionid": "682bb6f1351e5dfed6e2ac6d",
+  "surveyTimeInSeconds": 390,
+  "viewportWidth": 1207,
+  "viewportHeight": 953,
+  "locationsId": 62543
+}

@@ -8,18 +8,23 @@ import lombok.extern.slf4j.Slf4j;
 import net.datafaker.Faker;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Random;
-import java.util.Set;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -28,6 +33,10 @@ public class SurveyServiceImpl implements SurveyService {
     private static final String[] DOMAINS = {"gmail.com", "outlook.com", "hotmail.com"};
     private static final String[] CHARACTERS = {"", "_", "."};
     private static final String[] AGE_RANGES = {"18-25", "26-35", "36-45", "46-55"};
+        private static final String STORE_ID = "5078"; // CDMX
+        private static final long LOCATION_ID = 62543L; // CDMX
+//    private static final String STORE_ID = "6877"; // Querétaro
+//    private static final long LOCATION_ID = 64222L; // Querétaro
 
     private final Random random = new Random();
 
@@ -48,7 +57,8 @@ public class SurveyServiceImpl implements SurveyService {
         Set<String> emails = emailsGenerator(qty);
         Flux.fromIterable(emails)
                 .flatMap(email -> createSurvey(email)
-                        .doOnSuccess(response -> log.info("Successfully submitted: {}", email))
+                        .doOnSuccess(completeFatigueResponse ->
+                                log.info("Fatigue Completed: {}", completeFatigueResponse))
                         .onErrorResume(error -> {
                             log.error("Failed to submit survey for email: {}", email, error);
                             return Mono.empty();
@@ -63,16 +73,22 @@ public class SurveyServiceImpl implements SurveyService {
                 .withHour(random.nextInt(8, 23)).withMinute(30).withSecond(0).withNano(0);
         return startFatigue().flatMap(fatigueResponse -> {
             log.info("fatigue response: {}", fatigueResponse);
-            return startSession(email).flatMap(sessionResponse -> {
-                log.info("session response: {}", sessionResponse);
-                return tickFatigue(fatigueResponse.getFatigue()).flatMap(tickedResponse -> {
-                    log.info("tick response: {}", tickedResponse);
-                    return submitQuestionnaire(email, sessionResponse.getSessionId(), datetime).flatMap(submitted -> {
-                        log.info("submit response: {}", submitted);
-                        return completeFatigue(tickedResponse.getFatigue());
+            return startSession(email)
+                    .flatMap(sessionResponse -> {
+                        log.info("session response: {}", sessionResponse);
+                        int millis = random.nextInt(190_000, 230_000);
+                        return tickFatigue(fatigueResponse.getFatigue())
+                                .delayElement(Duration.ofMillis(millis))
+                                .then(Mono.just(fatigueResponse))
+                                .flatMap(tickedResponse -> {
+                                    log.info("tick response: {}", tickedResponse);
+                                    return submitQuestionnaire(email, sessionResponse.getSessionId(), datetime, millis / 1000)
+                                            .flatMap(submitted -> {
+                                                log.info("submit response: {}", submitted);
+                                                return completeFatigue(tickedResponse.getFatigue());
+                                            });
+                                });
                     });
-                });
-            });
         });
     }
 
@@ -98,7 +114,7 @@ public class SurveyServiceImpl implements SurveyService {
 
     private Mono<FatigueResponse> startFatigue() {
         return webClientCom.post()
-                .uri("/v2/api/questionnaire/5078/fatigue/start")
+                .uri("/v2/api/questionnaire/" + STORE_ID + "/fatigue/start")
                 .retrieve()
                 .bodyToMono(FatigueResponse.class);
     }
@@ -107,7 +123,7 @@ public class SurveyServiceImpl implements SurveyService {
         fatigue.setLastCompletedIndex(6);
         fatigue.setTotalQuestionsDisplayed(7);
         return webClientCom.post()
-                .uri("/v2/api/questionnaire/5078/fatigue/tick")
+                .uri("/v2/api/questionnaire/" + STORE_ID + "/fatigue/tick")
                 .bodyValue(fatigue)
                 .retrieve()
                 .bodyToMono(FatigueResponse.class);
@@ -115,7 +131,7 @@ public class SurveyServiceImpl implements SurveyService {
 
     private Mono<FatigueResponse> completeFatigue(Fatigue fatigue) {
         return webClientCom.post()
-                .uri("/v2/api/questionnaire/5078/fatigue/tick")
+                .uri("/v2/api/questionnaire/" + STORE_ID + "/fatigue/complete")
                 .bodyValue(fatigue)
                 .retrieve()
                 .bodyToMono(FatigueResponse.class);
@@ -123,6 +139,8 @@ public class SurveyServiceImpl implements SurveyService {
 
     private Mono<SessionResponse> startSession(String email) {
         var sessionRequest = StartSessionRequest.builder()
+                .questionnaireId(Long.valueOf(STORE_ID))
+                .locationId(LOCATION_ID)
                 .emailAddress(email)
                 .build();
 
@@ -137,71 +155,75 @@ public class SurveyServiceImpl implements SurveyService {
                 .bodyToMono(SessionResponse.class);
     }
 
-    private Mono<QuestionnaireResponse> submitQuestionnaire(String email, String sessionId, ZonedDateTime dateTime) {
-        String ageRange = AGE_RANGES[random.nextInt(AGE_RANGES.length)];
-        var questionnaireRequest = Questionnaire.builder()
-                .dateTimeExperiencedLocal(dateTime)
-                .email(email)
-                .sessionid(sessionId)
-                .surveyTimeInSeconds(390)
-                .answers(Set.of(
-                        Answer.builder().questionId(77813L).answerId(64895L).weight(67).answerText("Every 1-2 weeks or more").build(),
-                        Answer.builder().questionId(77817L).answerId(33986L).weight(100).answerText("Yes").build(),
-                        Answer.builder().questionId(86089L).answerId(67596L).weight(100).answerText("Yes").build(),
-                        Answer.builder().questionId(77818L).answerId(56424L).weight(0).answerText("No").build(),
-                        Answer.builder().questionId(77821L).answerId(33993L).weight(80).answerText(ageRange).build(),
-                        Answer.builder().questionId(85899L).answerId(67394L).weight(0).answerText("No").build(),
-                        Answer.builder().questionId(77822L).answerId(null).weight(0).answerText("").build()
-                ))
-                .snapshots(Set.of(
-                        Snapshot.builder().snapshotId(1L).reasons(Set.of(
-                                Reason.builder().reasonsId(6779L).build(),
-                                Reason.builder().reasonsId(6780L).build(),
-                                Reason.builder().reasonsId(6781L).build(),
-                                Reason.builder().reasonsId(6782L).build()
-                        )).build(),
-                        Snapshot.builder().snapshotId(2L).reasons(Set.of(
-                                Reason.builder().reasonsId(6L).build(),
-                                Reason.builder().reasonsId(6773L).build(),
-                                Reason.builder().reasonsId(6775L).build(),
-                                Reason.builder().reasonsId(6776L).build()
-                        )).build(),
-                        Snapshot.builder().snapshotId(5L).reasons(Set.of(
-                                Reason.builder().reasonsId(26L).build(),
-                                Reason.builder().reasonsId(27L).build(),
-                                Reason.builder().reasonsId(261L).build(),
-                                Reason.builder().reasonsId(6778L).build(),
-                                Reason.builder().reasonsId(6785L).build()
-                        )).build(),
-                        Snapshot.builder().snapshotId(6L).reasons(Set.of(
-                                Reason.builder().reasonsId(32L).build(),
-                                Reason.builder().reasonsId(33L).build(),
-                                Reason.builder().reasonsId(46L).build()
-                        )).build(),
-                        Snapshot.builder().snapshotId(7L).reasons(Set.of(
-                                Reason.builder().reasonsId(40L).build(),
-                                Reason.builder().reasonsId(55L).build(),
-                                Reason.builder().reasonsId(6783L).build(),
-                                Reason.builder().reasonsId(6784L).build()
-                        )).build(),
-                        Snapshot.builder().snapshotId(8L).reasons(Set.of(
-                                Reason.builder().reasonsId(56L).build(),
-                                Reason.builder().reasonsId(57L).build(),
-                                Reason.builder().reasonsId(64L).build(),
-                                Reason.builder().reasonsId(6772L).build()
-                        )).build()
-                ))
-                .build();
+    private Mono<QuestionnaireResponse> submitQuestionnaire(String email, String sessionId, ZonedDateTime dateTime, Integer seconds) {
+
+        Questionnaire questionnaire = loadQuestionnaire();
+        questionnaire.setQuestionnaireId(Long.valueOf(STORE_ID));
+        questionnaire.setDateTimeExperiencedLocal(dateTime);
+        questionnaire.setEmail(email);
+        questionnaire.setSessionid(sessionId);
+        questionnaire.setSurveyTimeInSeconds(seconds);
+
+        for (var answer : questionnaire.getAnswers()) {
+            if (Set.of(77821L, 109638L).contains(answer.getQuestionId())) {
+                answer.setAnswerText(AGE_RANGES[random.nextInt(AGE_RANGES.length)]);
+            }
+        }
+
+        setRandomComment("food.txt", 1L, questionnaire);
+        setRandomComment("service.txt", 2L, questionnaire);
+        setRandomComment("order-accuracy.txt", 5L, questionnaire);
+        setRandomComment("kindness.txt", 6L, questionnaire);
+        setRandomComment("cleaning.txt", 7L, questionnaire);
+        setRandomComment("place.txt", 8L, questionnaire);
+
         try {
-            log.info("Request body: {}", mapper.writeValueAsString(questionnaireRequest));
+            log.info("Request body: {}", mapper.writeValueAsString(questionnaire));
         } catch (JsonProcessingException e) {
             throw new RuntimeException(e);
         }
         return webClientIo.post()
                 .uri("/surveys/api/customer-survey/submit")
-                .bodyValue(questionnaireRequest)
+                .bodyValue(questionnaire)
                 .retrieve()
                 .bodyToMono(QuestionnaireResponse.class);
+    }
+
+    private Questionnaire loadQuestionnaire() {
+        try (InputStream inputStream = getClass().getResourceAsStream("/requests/" + STORE_ID + ".json")) {
+            if (inputStream == null) {
+                throw new RuntimeException("Resource not found: /requests/" + STORE_ID + ".json");
+            }
+            return mapper.readValue(inputStream, Questionnaire.class);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load questionnaire from resources", e);
+        }
+    }
+
+    private List<String> loadComments(String fileName) {
+        try {
+            var resource = new ClassPathResource("comments/" + fileName);
+            try (var reader = new BufferedReader(new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
+                return reader.lines().filter(line -> !line.isBlank()).toList();
+            }
+        } catch (Exception e) {
+            throw new IllegalStateException("Error loading reviews file", e);
+        }
+    }
+
+    private void setRandomComment(String fileName, Long snapshotId, Questionnaire questionnaire) {
+        var comments = loadComments(fileName);
+
+        if (CollectionUtils.isEmpty(comments)) {
+            return;
+        }
+
+        var randomComment = comments.get(random.nextInt(comments.size()));
+
+        questionnaire.getSnapshots().stream()
+                .filter(snapshot -> snapshotId.equals(snapshot.getSnapshotId()))
+                .findFirst()
+                .ifPresent(snapshot -> snapshot.setComment(randomComment));
     }
 
 }

@@ -1,8 +1,8 @@
 package com.chilis.survey.filler.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -10,25 +10,20 @@ import java.time.ZonedDateTime;
 import java.util.Set;
 
 @Data
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Questionnaire {
-    @Builder.Default
-    private Long questionnaireId = 5078L;
-    @Builder.Default
-    private Integer rating = 5;
+    private Long questionnaireId;
+    private Integer rating;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", timezone = "America/Mexico_City")
     private ZonedDateTime dateTimeExperiencedLocal;
     private String email;
     private String sessionid;
     private Integer surveyTimeInSeconds;
-    @Builder.Default
-    private Integer viewportWidth = 1207;
-    @Builder.Default
-    private Integer viewportHeight = 953;
-    @Builder.Default
-    private Long locationsId = 62543L;
+    private Integer viewportWidth;
+    private Integer viewportHeight;
+    private Long locationsId;
     private Set<Answer> answers;
     private Set<Snapshot> snapshots;
 }
