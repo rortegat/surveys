@@ -33,10 +33,6 @@ public class SurveyServiceImpl implements SurveyService {
     private static final String[] DOMAINS = {"gmail.com", "outlook.com", "hotmail.com"};
     private static final String[] CHARACTERS = {"", "_", "."};
     private static final String[] AGE_RANGES = {"18-25", "26-35", "36-45", "46-55"};
-        private static final String STORE_ID = "5078"; // CDMX
-        private static final long LOCATION_ID = 62543L; // CDMX
-//    private static final String STORE_ID = "6877"; // Querétaro
-//    private static final long LOCATION_ID = 64222L; // Querétaro
 
     private final Random random = new Random();
 
@@ -52,11 +48,11 @@ public class SurveyServiceImpl implements SurveyService {
     private final ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @Override
-    public void sendSurveys(Integer qty) {
-        log.info("Request received. Starting to send {} surveys in the background...", qty);
+    public void sendSurveys(Integer qty, String storeId, Long locationId) {
+        log.info("Request received. Starting to send {} surveys Store: {} Location: {} in the background...", storeId, locationId, qty);
         Set<String> emails = emailsGenerator(qty);
         Flux.fromIterable(emails)
-                .flatMap(email -> createSurvey(email)
+                .flatMap(email -> createSurvey(email, storeId, locationId)
                         .doOnSuccess(completeFatigueResponse ->
                                 log.info("Fatigue Completed: {}", completeFatigueResponse))
                         .onErrorResume(error -> {
@@ -67,29 +63,30 @@ public class SurveyServiceImpl implements SurveyService {
                 .subscribe(count -> log.info("Total sent: {} of {} requested surveys.", count, emails.size()));
     }
 
-    private Mono<FatigueResponse> createSurvey(String email) {
+    private Mono<FatigueResponse> createSurvey(String email, String storeId, Long locationId) {
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of("America/Mexico_City"));
         ZonedDateTime datetime = now.minusDays(random.nextInt(1, 5))
                 .withHour(random.nextInt(8, 23)).withMinute(30).withSecond(0).withNano(0);
-        return startFatigue().flatMap(fatigueResponse -> {
-            log.info("fatigue response: {}", fatigueResponse);
-            return startSession(email)
-                    .flatMap(sessionResponse -> {
-                        log.info("session response: {}", sessionResponse);
-                        int millis = random.nextInt(190_000, 230_000);
-                        return tickFatigue(fatigueResponse.getFatigue())
-                                .delayElement(Duration.ofMillis(millis))
-                                .then(Mono.just(fatigueResponse))
-                                .flatMap(tickedResponse -> {
-                                    log.info("tick response: {}", tickedResponse);
-                                    return submitQuestionnaire(email, sessionResponse.getSessionId(), datetime, millis / 1000)
-                                            .flatMap(submitted -> {
-                                                log.info("submit response: {}", submitted);
-                                                return completeFatigue(tickedResponse.getFatigue());
-                                            });
-                                });
-                    });
-        });
+        return startFatigue(storeId)
+                .flatMap(fatigueResponse -> {
+                    log.info("fatigue response: {}", fatigueResponse);
+                    return startSession(email, storeId, locationId)
+                            .flatMap(sessionResponse -> {
+                                log.info("session response: {}", sessionResponse);
+                                int millis = random.nextInt(150_000, 200_000);
+                                return tickFatigue(fatigueResponse.getFatigue(), storeId)
+                                        .delayElement(Duration.ofMillis(millis))
+                                        .then(Mono.just(fatigueResponse))
+                                        .flatMap(tickedResponse -> {
+                                            log.info("tick response: {}", tickedResponse);
+                                            return submitQuestionnaire(email, sessionResponse.getSessionId(), datetime, millis / 1000, storeId)
+                                                    .flatMap(submitted -> {
+                                                        log.info("submit response: {}", submitted);
+                                                        return completeFatigue(tickedResponse.getFatigue(), storeId);
+                                                    });
+                                        });
+                            });
+                });
     }
 
     private Set<String> emailsGenerator(Integer qty) {
@@ -112,35 +109,35 @@ public class SurveyServiceImpl implements SurveyService {
                 .replaceAll("[^a-z0-9]", ""); // Remove special chars
     }
 
-    private Mono<FatigueResponse> startFatigue() {
+    private Mono<FatigueResponse> startFatigue(String storeId) {
         return webClientCom.post()
-                .uri("/v2/api/questionnaire/" + STORE_ID + "/fatigue/start")
+                .uri("/v2/api/questionnaire/" + storeId + "/fatigue/start")
                 .retrieve()
                 .bodyToMono(FatigueResponse.class);
     }
 
-    private Mono<FatigueResponse> tickFatigue(Fatigue fatigue) {
+    private Mono<FatigueResponse> tickFatigue(Fatigue fatigue, String storeId) {
         fatigue.setLastCompletedIndex(6);
         fatigue.setTotalQuestionsDisplayed(7);
         return webClientCom.post()
-                .uri("/v2/api/questionnaire/" + STORE_ID + "/fatigue/tick")
+                .uri("/v2/api/questionnaire/" + storeId + "/fatigue/tick")
                 .bodyValue(fatigue)
                 .retrieve()
                 .bodyToMono(FatigueResponse.class);
     }
 
-    private Mono<FatigueResponse> completeFatigue(Fatigue fatigue) {
+    private Mono<FatigueResponse> completeFatigue(Fatigue fatigue, String storeId) {
         return webClientCom.post()
-                .uri("/v2/api/questionnaire/" + STORE_ID + "/fatigue/complete")
+                .uri("/v2/api/questionnaire/" + storeId + "/fatigue/complete")
                 .bodyValue(fatigue)
                 .retrieve()
                 .bodyToMono(FatigueResponse.class);
     }
 
-    private Mono<SessionResponse> startSession(String email) {
+    private Mono<SessionResponse> startSession(String email, String storeId, Long locationId) {
         var sessionRequest = StartSessionRequest.builder()
-                .questionnaireId(Long.valueOf(STORE_ID))
-                .locationId(LOCATION_ID)
+                .questionnaireId(Long.valueOf(storeId))
+                .locationId(locationId)
                 .emailAddress(email)
                 .build();
 
@@ -155,10 +152,10 @@ public class SurveyServiceImpl implements SurveyService {
                 .bodyToMono(SessionResponse.class);
     }
 
-    private Mono<QuestionnaireResponse> submitQuestionnaire(String email, String sessionId, ZonedDateTime dateTime, Integer seconds) {
+    private Mono<QuestionnaireResponse> submitQuestionnaire(String email, String sessionId, ZonedDateTime dateTime, Integer seconds, String storeId) {
 
-        Questionnaire questionnaire = loadQuestionnaire();
-        questionnaire.setQuestionnaireId(Long.valueOf(STORE_ID));
+        Questionnaire questionnaire = loadQuestionnaire(storeId);
+        questionnaire.setQuestionnaireId(Long.valueOf(storeId));
         questionnaire.setDateTimeExperiencedLocal(dateTime);
         questionnaire.setEmail(email);
         questionnaire.setSessionid(sessionId);
@@ -189,10 +186,10 @@ public class SurveyServiceImpl implements SurveyService {
                 .bodyToMono(QuestionnaireResponse.class);
     }
 
-    private Questionnaire loadQuestionnaire() {
-        try (InputStream inputStream = getClass().getResourceAsStream("/requests/" + STORE_ID + ".json")) {
+    private Questionnaire loadQuestionnaire(String storeId) {
+        try (InputStream inputStream = getClass().getResourceAsStream("/requests/" + storeId + ".json")) {
             if (inputStream == null) {
-                throw new RuntimeException("Resource not found: /requests/" + STORE_ID + ".json");
+                throw new RuntimeException("Resource not found: /requests/" + storeId + ".json");
             }
             return mapper.readValue(inputStream, Questionnaire.class);
         } catch (IOException e) {

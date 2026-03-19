@@ -15,8 +15,10 @@ public class SurveySenderController {
     private final SurveyService surveyService;
 
     @GetMapping("/send")
-    public void sendSurveys(@RequestParam Integer qty) {
-        surveyService.sendSurveys(qty);
+    public void sendSurveys(@RequestParam Integer qty,
+                           @RequestParam String storeId,
+                           @RequestParam Long locationId) {
+        surveyService.sendSurveys(qty, storeId, locationId);
     }
 
 }
