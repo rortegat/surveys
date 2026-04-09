@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survey Sender</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .alert {
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        .form-info {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-send:active {
+            transform: translateY(0);
+        }
+
+        .btn-send:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-reset:hover {
+            background: #e0e0e0;
+        }
+
+        .form-description {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 25px;
+            font-size: 13px;
+            color: #666;
+            border-left: 4px solid #667eea;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📧 Survey Sender</h1>
+
+        <div th:if="${success}" class="alert alert-success">
+            <strong>Success!</strong> <span th:text="${success}"></span>
+        </div>
+
+        <div th:if="${error}" class="alert alert-error">
+            <strong>Error!</strong> <span th:text="${error}"></span>
+        </div>
+
+        <div class="form-description">
+            <strong>📝 How to use:</strong><br>
+            Fill in the survey parameters below to enqueue survey requests. The surveys will be processed and sent according to the configured scheduler interval.
+        </div>
+
+        <form method="post" th:action="@{/surveys/send}" id="surveyForm">
+            <div class="form-group">
+                <label for="qty">Quantity of Surveys</label>
+                <input
+                    type="number"
+                    id="qty"
+                    name="qty"
+                    required
+                    min="1"
+                    max="50"
+                    placeholder="e.g., 10"
+                    value="10"
+                >
+                <div class="form-info">Number of survey requests to enqueue (1-50)</div>
+            </div>
+
+            <div class="form-group">
+                <label for="storeId">Store ID</label>
+                <input
+                    type="text"
+                    id="storeId"
+                    name="storeId"
+                    required
+                    placeholder="e.g., 5078"
+                    value="5078"
+                >
+                <div class="form-info">The store identifier for the survey</div>
+            </div>
+
+            <div class="form-group">
+                <label for="locationId">Location ID</label>
+                <input
+                    type="number"
+                    id="locationId"
+                    name="locationId"
+                    required
+                    min="1"
+                    placeholder="e.g., 12345"
+                    value="1"
+                >
+                <div class="form-info">The location identifier for the survey</div>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" class="btn-send" id="submitBtn">
+                    ✉️ Send Surveys
+                </button>
+                <button type="reset" class="btn-reset">
+                    🔄 Clear
+                </button>
+            </div>
+
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <p>Enqueuing surveys...</p>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.getElementById('surveyForm').addEventListener('submit', function(e) {
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+
+            submitBtn.disabled = true;
+            loadingIndicator.style.display = 'block';
+
+            // Re-enable button and hide loading after submission
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                loadingIndicator.style.display = 'none';
+            }, 2000);
+        });
+
+        // Add input validation
+        document.getElementById('qty').addEventListener('change', function() {
+            const val = parseInt(this.value);
+            if (val < 1) this.value = 1;
+            if (val > 10000) this.value = 10000;
+        });
+
+        document.getElementById('locationId').addEventListener('change', function() {
+            const val = parseInt(this.value);
+            if (val < 1) this.value = 1;
+        });
+    </script>
+</body>
+</html>

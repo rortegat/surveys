@@ -4,27 +4,34 @@ import com.chilis.survey.filler.dto.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import io.netty.handler.timeout.ReadTimeoutException;
+import io.netty.handler.timeout.WriteTimeoutException;
 import lombok.extern.slf4j.Slf4j;
 import net.datafaker.Faker;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.util.retry.Retry;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 @Slf4j
 @Service
@@ -34,7 +41,9 @@ public class SurveyServiceImpl implements SurveyService {
     private static final String[] CHARACTERS = {"", "_", "."};
     private static final String[] AGE_RANGES = {"18-25", "26-35", "36-45", "46-55"};
 
+    private final Map<String, Queue<PendingSurvey>> pendingSurveysMap = new ConcurrentHashMap<>();
     private final Random random = new Random();
+
 
     @Autowired
     @Qualifier("webClientCom")
@@ -49,18 +58,37 @@ public class SurveyServiceImpl implements SurveyService {
 
     @Override
     public void sendSurveys(Integer qty, String storeId, Long locationId) {
-        log.info("Request received. Starting to send {} surveys Store: {} Location: {} in the background...", storeId, locationId, qty);
+        log.info("Request received. Enqueuing {} surveys Store: {} Location: {} for scheduled sending...", qty, storeId, locationId);
         Set<String> emails = emailsGenerator(qty);
-        Flux.fromIterable(emails)
-                .flatMap(email -> createSurvey(email, storeId, locationId)
-                        .doOnSuccess(completeFatigueResponse ->
-                                log.info("Fatigue Completed: {}", completeFatigueResponse))
-                        .onErrorResume(error -> {
-                            log.error("Failed to submit survey for email: {}", email, error);
-                            return Mono.empty();
-                        }))
-                .count()
-                .subscribe(count -> log.info("Total sent: {} of {} requested surveys.", count, emails.size()));
+        Queue<PendingSurvey> queue = pendingSurveysMap.computeIfAbsent(storeId, k -> new ConcurrentLinkedQueue<>());
+        for (String email : emails) {
+            queue.add(new PendingSurvey(email, storeId, locationId));
+        }
+        log.info("Enqueued {} emails for survey sending for store {}.", emails.size(), storeId);
+    }
+
+    @Override
+    public List<PendingSurvey> getPendingSurveys() {
+        List<PendingSurvey> all = new ArrayList<>();
+        for (Queue<PendingSurvey> queue : pendingSurveysMap.values()) {
+            all.addAll(queue);
+        }
+        return all;
+    }
+
+    @Scheduled(fixedDelay = 333_333)
+    public void processPendingSurveys() {
+        for (Map.Entry<String, Queue<PendingSurvey>> entry : pendingSurveysMap.entrySet()) {
+            Queue<PendingSurvey> queue = entry.getValue();
+            PendingSurvey pending = queue.poll();
+            if (pending != null) {
+                log.info("Processing survey for email: {} (storeId: {})", pending.getEmail(), pending.getStoreId());
+                createSurvey(pending.getEmail(), pending.getStoreId(), pending.getLocationId())
+                        .doOnSuccess(resp -> log.info("Survey sent for email: {} (storeId: {})", pending.getEmail(), pending.getStoreId()))
+                        .doOnError(err -> log.error("Failed to send survey for email: {} (storeId: {})", pending.getEmail(), pending.getStoreId(), err))
+                        .subscribe();
+            }
+        }
     }
 
     private Mono<FatigueResponse> createSurvey(String email, String storeId, Long locationId) {
@@ -68,25 +96,18 @@ public class SurveyServiceImpl implements SurveyService {
         ZonedDateTime datetime = now.minusDays(random.nextInt(1, 5))
                 .withHour(random.nextInt(8, 23)).withMinute(30).withSecond(0).withNano(0);
         return startFatigue(storeId)
-                .flatMap(fatigueResponse -> {
-                    log.info("fatigue response: {}", fatigueResponse);
-                    return startSession(email, storeId, locationId)
-                            .flatMap(sessionResponse -> {
-                                log.info("session response: {}", sessionResponse);
-                                int millis = random.nextInt(150_000, 200_000);
-                                return tickFatigue(fatigueResponse.getFatigue(), storeId)
-                                        .delayElement(Duration.ofMillis(millis))
-                                        .then(Mono.just(fatigueResponse))
-                                        .flatMap(tickedResponse -> {
-                                            log.info("tick response: {}", tickedResponse);
-                                            return submitQuestionnaire(email, sessionResponse.getSessionId(), datetime, millis / 1000, storeId)
-                                                    .flatMap(submitted -> {
-                                                        log.info("submit response: {}", submitted);
-                                                        return completeFatigue(tickedResponse.getFatigue(), storeId);
-                                                    });
-                                        });
-                            });
-                });
+                .flatMap(fatigueResponse -> startSession(email, storeId, locationId)
+                        .flatMap(sessionResponse -> {
+                            var millis = Duration.ofMillis(random.nextInt(150_000, 200_000));
+                            return tickFatigue(fatigueResponse.getFatigue(), storeId)
+                                    .delayElement(millis)
+                                    .then(Mono.just(fatigueResponse))
+                                    .flatMap(tickedResponse ->
+                                            submitQuestionnaire(email, sessionResponse.getSessionId(), datetime, millis.toSeconds(), storeId)
+                                                    .flatMap(submitted -> completeFatigue(tickedResponse.getFatigue(), storeId))
+                                    );
+                        })
+                );
     }
 
     private Set<String> emailsGenerator(Integer qty) {
@@ -113,7 +134,11 @@ public class SurveyServiceImpl implements SurveyService {
         return webClientCom.post()
                 .uri("/v2/api/questionnaire/" + storeId + "/fatigue/start")
                 .retrieve()
-                .bodyToMono(FatigueResponse.class);
+                .bodyToMono(FatigueResponse.class)
+                .retryWhen(Retry.backoff(3, Duration.ofSeconds(2))
+                        .doBeforeRetry(signal -> log.warn("Retrying startFatigue for store {} (attempt {})", storeId, signal.totalRetries() + 1))
+                        .filter(this::isRetryable)
+                );
     }
 
     private Mono<FatigueResponse> tickFatigue(Fatigue fatigue, String storeId) {
@@ -123,7 +148,11 @@ public class SurveyServiceImpl implements SurveyService {
                 .uri("/v2/api/questionnaire/" + storeId + "/fatigue/tick")
                 .bodyValue(fatigue)
                 .retrieve()
-                .bodyToMono(FatigueResponse.class);
+                .bodyToMono(FatigueResponse.class)
+                .retryWhen(Retry.backoff(3, Duration.ofSeconds(2))
+                        .doBeforeRetry(signal -> log.warn("Retrying tickFatigue for store {} (attempt {})", storeId, signal.totalRetries() + 1))
+                        .filter(this::isRetryable)
+                );
     }
 
     private Mono<FatigueResponse> completeFatigue(Fatigue fatigue, String storeId) {
@@ -131,7 +160,11 @@ public class SurveyServiceImpl implements SurveyService {
                 .uri("/v2/api/questionnaire/" + storeId + "/fatigue/complete")
                 .bodyValue(fatigue)
                 .retrieve()
-                .bodyToMono(FatigueResponse.class);
+                .bodyToMono(FatigueResponse.class)
+                .retryWhen(Retry.backoff(3, Duration.ofSeconds(2))
+                        .doBeforeRetry(signal -> log.warn("Retrying completeFatigue for store {} (attempt {})", storeId, signal.totalRetries() + 1))
+                        .filter(this::isRetryable)
+                );
     }
 
     private Mono<SessionResponse> startSession(String email, String storeId, Long locationId) {
@@ -149,10 +182,14 @@ public class SurveyServiceImpl implements SurveyService {
                     log.error("[startSession] Api Call Error with status code {}", clientResponse.statusCode());
                     throw new IllegalArgumentException("WebClient error while getting device users");
                 })
-                .bodyToMono(SessionResponse.class);
+                .bodyToMono(SessionResponse.class)
+                .retryWhen(Retry.backoff(3, Duration.ofSeconds(2))
+                        .doBeforeRetry(signal -> log.warn("Retrying startSession for email: {} (attempt {})", email, signal.totalRetries() + 1))
+                        .filter(this::isRetryable)
+                );
     }
 
-    private Mono<QuestionnaireResponse> submitQuestionnaire(String email, String sessionId, ZonedDateTime dateTime, Integer seconds, String storeId) {
+    private Mono<QuestionnaireResponse> submitQuestionnaire(String email, String sessionId, ZonedDateTime dateTime, Long seconds, String storeId) {
 
         Questionnaire questionnaire = loadQuestionnaire(storeId);
         questionnaire.setQuestionnaireId(Long.valueOf(storeId));
@@ -183,7 +220,20 @@ public class SurveyServiceImpl implements SurveyService {
                 .uri("/surveys/api/customer-survey/submit")
                 .bodyValue(questionnaire)
                 .retrieve()
-                .bodyToMono(QuestionnaireResponse.class);
+                .bodyToMono(QuestionnaireResponse.class)
+                .retryWhen(Retry.backoff(3, Duration.ofSeconds(2))
+                        .doBeforeRetry(signal -> log.warn("Retrying submitQuestionnaire for email: {} (attempt {})", email, signal.totalRetries() + 1))
+                        .filter(throwable -> isRetryable(throwable))
+                );
+    }
+
+    private boolean isRetryable(Throwable throwable) {
+        // Retry on connection errors, timeouts, and 5xx errors
+        return throwable instanceof ConnectException
+                || throwable instanceof SocketTimeoutException
+                || throwable instanceof ReadTimeoutException
+                || throwable instanceof WriteTimeoutException
+                || (throwable.getCause() != null && isRetryable(throwable.getCause()));
     }
 
     private Questionnaire loadQuestionnaire(String storeId) {

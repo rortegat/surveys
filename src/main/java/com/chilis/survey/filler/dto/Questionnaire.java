@@ -20,7 +20,7 @@ public class Questionnaire {
     private ZonedDateTime dateTimeExperiencedLocal;
     private String email;
     private String sessionid;
-    private Integer surveyTimeInSeconds;
+    private Long surveyTimeInSeconds;
     private Integer viewportWidth;
     private Integer viewportHeight;
     private Long locationsId;
