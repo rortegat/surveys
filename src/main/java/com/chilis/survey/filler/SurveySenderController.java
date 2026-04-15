@@ -1,6 +1,6 @@
 package com.chilis.survey.filler;
 
-import com.chilis.survey.filler.dto.PendingSurvey;
+import com.chilis.survey.filler.dto.Survey;
 import com.chilis.survey.filler.service.SurveyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -27,14 +27,27 @@ public class SurveySenderController {
                               @RequestParam Long locationId,
                               RedirectAttributes redirectAttributes) {
         surveyService.sendSurveys(qty, storeId, locationId);
-        redirectAttributes.addFlashAttribute("success", "Survey request enqueued successfully! " + qty + " surveys will be sent for store " + storeId);
+        redirectAttributes.addFlashAttribute("success",
+                "Encuestas agregadas satisfactoriamente a la cola de envío.");
         return "redirect:/surveys";
     }
 
     @GetMapping("/pending")
     @ResponseBody
-    public List<PendingSurvey> getPendingSurveys() {
+    public List<Survey> getPendingSurveys() {
         return surveyService.getPendingSurveys();
+    }
+
+    @GetMapping("/completed")
+    @ResponseBody
+    public List<Survey> getCompletedSurveys() {
+        return surveyService.getCompletedSurveys();
+    }
+
+    @DeleteMapping("/clean")
+    @ResponseBody
+    public void cleanCompletedSurveys() {
+        surveyService.cleanCompletedSurveys();
     }
 
 }

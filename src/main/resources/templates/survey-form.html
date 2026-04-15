@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Survey Sender</title>
+    <title>Encuestas</title>
     <style>
         * {
             margin: 0;
@@ -18,30 +18,30 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 20px;
+            padding: 10px;
         }
 
         .container {
             background: white;
             border-radius: 10px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-            padding: 40px;
-            max-width: 500px;
+            padding: 20px;
             width: 100%;
+            max-width: 100%;
         }
 
         h1 {
             color: #333;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
             text-align: center;
-            font-size: 28px;
+            font-size: 22px;
         }
 
         .alert {
-            padding: 12px 16px;
-            margin-bottom: 20px;
+            padding: 10px 12px;
+            margin-bottom: 15px;
             border-radius: 5px;
-            font-size: 14px;
+            font-size: 12px;
         }
 
         .alert-success {
@@ -57,7 +57,7 @@
         }
 
         .form-group {
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
 
         label {
@@ -65,12 +65,12 @@
             margin-bottom: 8px;
             color: #333;
             font-weight: 600;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         input {
             width: 100%;
-            padding: 12px 15px;
+            padding: 14px 12px;
             border: 2px solid #e0e0e0;
             border-radius: 5px;
             font-size: 14px;
@@ -88,6 +88,36 @@
             color: #999;
         }
 
+        input:read-only {
+            background-color: #f5f5f5;
+            cursor: default;
+            color: #333;
+        }
+
+        select {
+            width: 100%;
+            padding: 14px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            font-family: inherit;
+            background-color: white;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 20px;
+            padding-right: 40px;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
         .form-info {
             font-size: 12px;
             color: #666;
@@ -97,12 +127,13 @@
         .button-group {
             display: flex;
             gap: 10px;
-            margin-top: 30px;
+            margin-top: 20px;
+            flex-direction: column;
         }
 
         button {
             flex: 1;
-            padding: 12px 20px;
+            padding: 16px 20px;
             border: none;
             border-radius: 5px;
             font-size: 14px;
@@ -110,6 +141,7 @@
             cursor: pointer;
             transition: all 0.3s ease;
             font-family: inherit;
+            min-height: 48px;
         }
 
         .btn-send {
@@ -151,6 +183,26 @@
             border-left: 4px solid #667eea;
         }
 
+        .form-description h3 {
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .form-description ul {
+            list-style-position: inside;
+            padding-left: 0;
+        }
+
+        .form-description li {
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .form-description li:last-child {
+            margin-bottom: 0;
+        }
+
         .loading {
             display: none;
             text-align: center;
@@ -172,25 +224,260 @@
             100% { transform: rotate(360deg); }
         }
 
-        @media (max-width: 480px) {
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-button {
+            padding: 12px 16px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #999;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-button:hover {
+            color: #667eea;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .surveys-list {
+            margin-top: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .survey-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+            min-height: 44px;
+        }
+
+        .survey-email {
+            flex: 1;
+            font-size: 13px;
+            color: #333;
+            word-break: break-word;
+            margin-right: 10px;
+        }
+
+        .survey-status {
+            margin-left: 10px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+        }
+
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .status-processing {
+            background-color: #cfe2ff;
+            color: #084298;
+        }
+
+        .status-success {
+            background-color: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-failed {
+            background-color: #f8d7da;
+            color: #842029;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .spinner-inline {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .list-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+
+        .refresh-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            color: #667eea;
+            font-size: 12px;
+        }
+
+        .refresh-btn:hover {
+            color: #764ba2;
+        }
+
+        @media (min-width: 481px) {
             .container {
-                padding: 25px;
+                max-width: 600px;
+                padding: 40px;
             }
 
             h1 {
-                font-size: 24px;
+                font-size: 28px;
+                margin-bottom: 30px;
+            }
+
+            .alert {
+                padding: 12px 16px;
+                font-size: 14px;
+                margin-bottom: 20px;
+            }
+
+            .form-group {
+                margin-bottom: 25px;
+            }
+
+            label {
+                font-size: 14px;
+            }
+
+            input, select {
+                padding: 12px 15px;
+            }
+
+            .button-group {
+                margin-top: 30px;
+            }
+
+            .tab-button {
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+
+            .surveys-list {
+                max-height: 500px;
+            }
+
+            .survey-item {
+                padding: 12px 15px;
+                min-height: auto;
+            }
+
+            .survey-email {
+                font-size: 14px;
+            }
+
+            .survey-status {
+                font-size: 12px;
+                padding: 4px 12px;
+                min-height: auto;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 20px;
+                margin-bottom: 15px;
             }
 
             .button-group {
                 flex-direction: column;
             }
+
+            .tabs {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .tab-button {
+                padding: 10px 12px;
+                font-size: 12px;
+            }
+
+            .survey-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .survey-status {
+                margin-left: 0;
+                margin-top: 8px;
+            }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>📧 Survey Sender</h1>
+<div class="container">
+    <h1>Encuestas Chili's</h1>
+    <!-- Tab Navigation -->
+    <div class="tabs">
+        <button class="tab-button active" onclick="switchTab('form-tab')">📝 Enviar Encuesta</button>
+        <button class="tab-button" onclick="switchTab('pending-tab')">⏳ Pendientes</button>
+        <button class="tab-button" onclick="switchTab('completed-tab')">✅ Completadas</button>
+    </div>
 
+    <!-- Form Tab -->
+    <div id="form-tab" class="tab-content active">
         <div th:if="${success}" class="alert alert-success">
             <strong>Success!</strong> <span th:text="${success}"></span>
         </div>
@@ -199,96 +486,262 @@
             <strong>Error!</strong> <span th:text="${error}"></span>
         </div>
 
-        <div class="form-description">
-            <strong>📝 How to use:</strong><br>
-            Fill in the survey parameters below to enqueue survey requests. The surveys will be processed and sent according to the configured scheduler interval.
-        </div>
-
         <form method="post" th:action="@{/surveys/send}" id="surveyForm">
             <div class="form-group">
-                <label for="qty">Quantity of Surveys</label>
-                <input
-                    type="number"
-                    id="qty"
-                    name="qty"
-                    required
-                    min="1"
-                    max="50"
-                    placeholder="e.g., 10"
-                    value="10"
-                >
-                <div class="form-info">Number of survey requests to enqueue (1-50)</div>
+                <label for="qty">Cantidad de encuestas</label>
+                <input type="number"
+                       id="qty"
+                       name="qty"
+                       required
+                       min="1"
+                       max="50"
+                       placeholder="e.g., 10"
+                       value="1">
+                <div class="form-info">Número de encuestas a enviar (1-50)</div>
             </div>
 
             <div class="form-group">
-                <label for="storeId">Store ID</label>
-                <input
-                    type="text"
-                    id="storeId"
-                    name="storeId"
-                    required
-                    placeholder="e.g., 5078"
-                    value="5078"
-                >
-                <div class="form-info">The store identifier for the survey</div>
+                <label for="storeId">Tienda</label>
+                <select id="storeId" name="storeId" required>
+                    <option value="">-- Selecciona una tienda --</option>
+                    <option value="5078">CDMX</option>
+                    <option value="6877">Querétaro</option>
+                </select>
+                <div class="form-info">Tienda a la que se le enviarán las encuestas</div>
             </div>
 
-            <div class="form-group">
-                <label for="locationId">Location ID</label>
-                <input
-                    type="number"
-                    id="locationId"
-                    name="locationId"
-                    required
-                    min="1"
-                    placeholder="e.g., 12345"
-                    value="1"
-                >
-                <div class="form-info">The location identifier for the survey</div>
-            </div>
+            <!-- Hidden location ID field - auto-populated based on store selection -->
+            <input type="hidden"
+                   id="locationId"
+                   name="locationId"
+                   value="">
 
             <div class="button-group">
                 <button type="submit" class="btn-send" id="submitBtn">
-                    ✉️ Send Surveys
-                </button>
-                <button type="reset" class="btn-reset">
-                    🔄 Clear
+                    ✉️ Enviar Encuestas
                 </button>
             </div>
 
             <div class="loading" id="loadingIndicator">
                 <div class="spinner"></div>
-                <p>Enqueuing surveys...</p>
+                <p>Agregando encuestas a la cola de espera...</p>
             </div>
         </form>
     </div>
 
-    <script>
-        document.getElementById('surveyForm').addEventListener('submit', function(e) {
-            const submitBtn = document.getElementById('submitBtn');
-            const loadingIndicator = document.getElementById('loadingIndicator');
+    <!-- Pending Surveys Tab -->
+    <div id="pending-tab" class="tab-content">
+        <div class="list-header">
+            <span class="list-title">Encuestas Pendientes</span>
+        </div>
+        <div id="pendingSurveysList" class="surveys-list"></div>
+    </div>
 
-            submitBtn.disabled = true;
-            loadingIndicator.style.display = 'block';
+    <!-- Completed Surveys Tab -->
+    <div id="completed-tab" class="tab-content">
+        <div class="list-header">
+            <span class="list-title">Encuestas Completadas</span>
+            <button class="refresh-btn" onclick="cleanCompletedSurveys()">🗑️ Limpiar</button>
+        </div>
+        <div id="completedSurveysList" class="surveys-list"></div>
+    </div>
+</div>
 
-            // Re-enable button and hide loading after submission
+<script>
+    // Map of store IDs to their location IDs
+    const storeLocationMap = {
+        '5078': '62543',    // CDMX
+        '6877': '64222'     // Queretaro
+    };
+
+    // Polling intervals
+    let pendingPollInterval = null;
+    let completedPollInterval = null;
+
+    // Handle store ID selection to auto-populate location ID
+    document.getElementById('storeId').addEventListener('change', function() {
+        const storeId = this.value;
+        const locationIdField = document.getElementById('locationId');
+
+        if (storeId && storeLocationMap[storeId]) {
+            locationIdField.value = storeLocationMap[storeId];
+        } else {
+            locationIdField.value = '';
+        }
+    });
+
+    document.getElementById('surveyForm').addEventListener('submit', function(e) {
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+
+        submitBtn.disabled = true;
+        loadingIndicator.style.display = 'block';
+
+        // Re-enable button and hide loading after submission
+        setTimeout(() => {
+            submitBtn.disabled = false;
+            loadingIndicator.style.display = 'none';
+        }, 2000);
+    });
+
+    // Add input validation
+    document.getElementById('qty').addEventListener('change', function() {
+        const val = parseInt(this.value);
+        if (val < 1) this.value = 1;
+        if (val > 10000) this.value = 10000;
+    });
+
+    // Tab switching function
+    function switchTab(tabId) {
+        // Hide all tabs
+        const tabs = document.querySelectorAll('.tab-content');
+        tabs.forEach(tab => tab.classList.remove('active'));
+
+        // Remove active class from all buttons
+        const buttons = document.querySelectorAll('.tab-button');
+        buttons.forEach(btn => btn.classList.remove('active'));
+
+        // Show selected tab
+        document.getElementById(tabId).classList.add('active');
+
+        // Add active class to clicked button
+        event.target.classList.add('active');
+
+        // Start polling when opening tabs
+        if (tabId === 'pending-tab') {
+            loadPendingSurveys();
+            if (!pendingPollInterval) {
+                pendingPollInterval = setInterval(loadPendingSurveys, 5000); // Poll every 5 seconds
+            }
+            clearInterval(completedPollInterval);
+            completedPollInterval = null;
+        } else if (tabId === 'completed-tab') {
+            loadCompletedSurveys();
+            if (!completedPollInterval) {
+                completedPollInterval = setInterval(loadCompletedSurveys, 5000); // Poll every 5 seconds
+            }
+            clearInterval(pendingPollInterval);
+            pendingPollInterval = null;
+        } else {
+            clearInterval(pendingPollInterval);
+            clearInterval(completedPollInterval);
+            pendingPollInterval = null;
+            completedPollInterval = null;
+        }
+    }
+
+    // Load pending surveys from API
+    function loadPendingSurveys() {
+        const container = document.getElementById('pendingSurveysList');
+
+        fetch('/surveys/pending')
+            .then(response => response.json())
+            .then(surveys => {
+                if (!surveys || surveys.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No hay encuestas pendientes</div>';
+                    return;
+                }
+
+                container.innerHTML = surveys.map(survey => `
+                    <div class="survey-item">
+                        <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+                            <span class="survey-email">${survey.email}</span>
+                            <span style="font-size: 11px; color: #999;">${getStoreName(survey.storeId)}</span>
+                        </div>
+                        <span class="survey-status status-${survey.status.toLowerCase()}">
+                            ${formatStatus(survey.status)}
+                        </span>
+                    </div>
+                `).join('');
+            })
+            .catch(error => {
+                console.error('Error loading pending surveys:', error);
+                container.innerHTML = '<div class="empty-state">Error al cargar encuestas pendientes</div>';
+            });
+    }
+
+    // Load completed surveys from API
+    function loadCompletedSurveys() {
+        const container = document.getElementById('completedSurveysList');
+
+        fetch('/surveys/completed')
+            .then(response => response.json())
+            .then(surveys => {
+                if (!surveys || surveys.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No hay encuestas completadas</div>';
+                    return;
+                }
+
+                container.innerHTML = surveys.map(survey => `
+                    <div class="survey-item">
+                        <div style="display: flex; flex-direction: column; gap: 4px; flex: 1;">
+                            <span class="survey-email">${survey.email}</span>
+                            <span style="font-size: 11px; color: #999;">${getStoreName(survey.storeId)}</span>
+                        </div>
+                        <span class="survey-status status-${survey.status.toLowerCase()}">
+                            ${formatStatus(survey.status)}
+                        </span>
+                    </div>
+                `).join('');
+            })
+            .catch(error => {
+                console.error('Error loading completed surveys:', error);
+                container.innerHTML = '<div class="empty-state">Error al cargar encuestas completadas</div>';
+            });
+    }
+
+    // Format status text
+    function formatStatus(status) {
+        const statusMap = {
+            'PENDING': '⏳ Pendiente',
+            'PROCESSING': '⚙️ Procesando',
+            'SUCCESS': '✅ Enviada',
+            'FAILED': '❌ Fallida'
+        };
+        return statusMap[status] || status;
+    }
+
+    // Get store name from store ID
+    function getStoreName(storeId) {
+        const storeNames = {
+            '5078': '🏪 CDMX',
+            '6877': '🏪 Querétaro'
+        };
+        return storeNames[storeId] || `Store ${storeId}`;
+    }
+
+    // Clean completed surveys
+    function cleanCompletedSurveys() {
+        fetch('/surveys/clean', {
+            method: 'DELETE'
+        })
+        .then(response => {
+            if (response.ok) {
+                loadCompletedSurveys();
+            } else {
+                throw new Error('Failed to clean surveys');
+            }
+        })
+        .catch(error => {
+            console.error('Error cleaning completed surveys:', error);
+            alert('Error al limpiar encuestas completadas');
+        });
+    }
+
+    // Initial load of pending surveys when page loads
+    window.addEventListener('load', function() {
+        // Auto-hide success message after 5 seconds
+        const successAlert = document.querySelector('.alert-success');
+        if (successAlert) {
             setTimeout(() => {
-                submitBtn.disabled = false;
-                loadingIndicator.style.display = 'none';
-            }, 2000);
-        });
-
-        // Add input validation
-        document.getElementById('qty').addEventListener('change', function() {
-            const val = parseInt(this.value);
-            if (val < 1) this.value = 1;
-            if (val > 10000) this.value = 10000;
-        });
-
-        document.getElementById('locationId').addEventListener('change', function() {
-            const val = parseInt(this.value);
-            if (val < 1) this.value = 1;
-        });
-    </script>
+                successAlert.style.transition = 'opacity 0.3s ease';
+                successAlert.style.opacity = '0';
+                setTimeout(() => {
+                    successAlert.style.display = 'none';
+                }, 300);
+            }, 5000);
+        }
+    });
+</script>
 </body>
 </html>

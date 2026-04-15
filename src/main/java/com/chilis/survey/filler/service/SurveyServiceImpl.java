@@ -30,8 +30,6 @@ import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 
 @Slf4j
 @Service
@@ -41,7 +39,7 @@ public class SurveyServiceImpl implements SurveyService {
     private static final String[] CHARACTERS = {"", "_", "."};
     private static final String[] AGE_RANGES = {"18-25", "26-35", "36-45", "46-55"};
 
-    private final Map<String, Queue<PendingSurvey>> pendingSurveysMap = new ConcurrentHashMap<>();
+    private final List<Survey> surveys = new ArrayList<>();
     private final Random random = new Random();
 
 
@@ -60,32 +58,61 @@ public class SurveyServiceImpl implements SurveyService {
     public void sendSurveys(Integer qty, String storeId, Long locationId) {
         log.info("Request received. Enqueuing {} surveys Store: {} Location: {} for scheduled sending...", qty, storeId, locationId);
         Set<String> emails = emailsGenerator(qty);
-        Queue<PendingSurvey> queue = pendingSurveysMap.computeIfAbsent(storeId, k -> new ConcurrentLinkedQueue<>());
         for (String email : emails) {
-            queue.add(new PendingSurvey(email, storeId, locationId));
+            surveys.add(new Survey(email, storeId, locationId, SurveyStatus.PENDING));
         }
         log.info("Enqueued {} emails for survey sending for store {}.", emails.size(), storeId);
     }
 
     @Override
-    public List<PendingSurvey> getPendingSurveys() {
-        List<PendingSurvey> all = new ArrayList<>();
-        for (Queue<PendingSurvey> queue : pendingSurveysMap.values()) {
-            all.addAll(queue);
-        }
-        return all;
+    public List<Survey> getPendingSurveys() {
+        return surveys.stream()
+                .filter(s -> s.getStatus() == SurveyStatus.PENDING || s.getStatus() == SurveyStatus.PROCESSING)
+                .toList();
+    }
+
+    @Override
+    public List<Survey> getCompletedSurveys() {
+        return surveys.stream()
+                .filter(s -> s.getStatus() == SurveyStatus.SUCCESS || s.getStatus() == SurveyStatus.FAILED)
+                .toList();
+    }
+
+    @Override
+    public void cleanCompletedSurveys() {
+        int beforeSize = surveys.size();
+        surveys.removeIf(s -> s.getStatus() == SurveyStatus.SUCCESS || s.getStatus() == SurveyStatus.FAILED);
+        int removed = beforeSize - surveys.size();
+        log.info("Cleaned {} completed surveys from the list.", removed);
     }
 
     @Scheduled(fixedDelay = 333_333)
     public void processPendingSurveys() {
-        for (Map.Entry<String, Queue<PendingSurvey>> entry : pendingSurveysMap.entrySet()) {
-            Queue<PendingSurvey> queue = entry.getValue();
-            PendingSurvey pending = queue.poll();
-            if (pending != null) {
-                log.info("Processing survey for email: {} (storeId: {})", pending.getEmail(), pending.getStoreId());
-                createSurvey(pending.getEmail(), pending.getStoreId(), pending.getLocationId())
-                        .doOnSuccess(resp -> log.info("Survey sent for email: {} (storeId: {})", pending.getEmail(), pending.getStoreId()))
-                        .doOnError(err -> log.error("Failed to send survey for email: {} (storeId: {})", pending.getEmail(), pending.getStoreId(), err))
+        // Get pending surveys grouped by store
+        Map<String, List<Survey>> pendingByStore = surveys.stream()
+                .filter(s -> s.getStatus() == SurveyStatus.PENDING)
+                .collect(java.util.stream.Collectors.groupingBy(Survey::getStoreId));
+
+        // Process one pending survey per store
+        for (Map.Entry<String, List<Survey>> entry : pendingByStore.entrySet()) {
+            String storeId = entry.getKey();
+            List<Survey> storeSurveys = entry.getValue();
+
+            if (!storeSurveys.isEmpty()) {
+                Survey pending = storeSurveys.get(0);
+                // Update status to Processing
+                pending.setStatus(SurveyStatus.PROCESSING);
+                log.info("Processing survey for email: {} (storeId: {})", pending.getEmail(), storeId);
+
+                createSurvey(pending.getEmail(), storeId, pending.getLocationId())
+                        .doOnSuccess(resp -> {
+                            pending.setStatus(SurveyStatus.SUCCESS);
+                            log.info("Survey sent successfully for email: {} (storeId: {})", pending.getEmail(), storeId);
+                        })
+                        .doOnError(err -> {
+                            pending.setStatus(SurveyStatus.FAILED);
+                            log.error("Failed to send survey for email: {} (storeId: {})", pending.getEmail(), storeId, err);
+                        })
                         .subscribe();
             }
         }
@@ -93,8 +120,8 @@ public class SurveyServiceImpl implements SurveyService {
 
     private Mono<FatigueResponse> createSurvey(String email, String storeId, Long locationId) {
         ZonedDateTime now = ZonedDateTime.now(ZoneId.of("America/Mexico_City"));
-        ZonedDateTime datetime = now.minusDays(random.nextInt(1, 5))
-                .withHour(random.nextInt(8, 23)).withMinute(30).withSecond(0).withNano(0);
+        ZonedDateTime datetime = now.withHour(random.nextInt(8, now.getHour()))
+                .withMinute(30).withSecond(0).withNano(0);
         return startFatigue(storeId)
                 .flatMap(fatigueResponse -> startSession(email, storeId, locationId)
                         .flatMap(sessionResponse -> {
